@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>逃げろ！棒人間</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+<div id="game-container">
+
+    <!-- Game Canvas (shown during match) -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- ============================
+         1. タイトル画面
+    ============================= -->
+    <div id="screen-title" class="screen active">
+        <div class="panel narrow" style="text-align:center">
+            <div class="title-logo">逃げろ！<br>棒人間</div>
+            <p class="title-sub">V 1.2</p>
+            <button class="btn btn-primary"   id="btn-new-game">はじめからあそぶ</button>
+            <button class="btn btn-secondary" id="btn-continue">つづきからあそぶ</button>
+            <button class="btn btn-secondary" id="btn-admin">かんり画面</button>
+        </div>
+    </div>
+
+    <!-- ============================
+         2. はじめからあそぶ（プレイヤー名入力）
+    ============================= -->
+    <div id="screen-new-player" class="screen">
+        <div class="panel narrow">
+            <h2 class="screen-title">プレイヤーのなまえを決めてください</h2>
+            <div id="np-notice" class="notice"></div>
+            <div class="form-group">
+                <label class="form-label">なまえ（1〜10文字 / ひらがな・カタカナ・英数字）</label>
+                <input id="np-name" class="form-input" type="text" maxlength="10" placeholder="なまえを入力">
+            </div>
+            <div class="flex-row mt-4">
+                <button class="btn btn-secondary" id="btn-np-back">もどる</button>
+                <button class="btn btn-primary"   id="btn-np-submit">決定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================
+         3. つづきからあそぶ（プレイヤー選択）
+    ============================= -->
+    <div id="screen-continue" class="screen">
+        <div class="panel">
+            <h2 class="screen-title">どのプレイヤーであそびますか？</h2>
+            <ul class="player-list scroll-area" id="continue-list"></ul>
+            <button class="btn btn-secondary mt-4" id="btn-continue-back">タイトルにもどる</button>
+        </div>
+    </div>
+
+    <!-- ============================
+         4. メニュー画面
+    ============================= -->
+    <div id="screen-menu" class="screen">
+        <div class="panel">
+            <div class="menu-player-info">
+                <div class="menu-player-name" id="menu-player-name">−</div>
+                <div class="menu-player-pts"  id="menu-player-pts">所持ポイント: 0 pt</div>
+                <div class="text-muted mt-4"  id="menu-item" style="font-size:0.82rem">装備アイテム: なし</div>
+            </div>
+            <button class="btn btn-primary"   id="btn-play">しあいをする</button>
+            <button class="btn btn-secondary" id="btn-shop">売店にいく</button>
+            <button class="btn btn-secondary" id="btn-stages">ステージをかんりする</button>
+            <div class="divider"></div>
+            <button class="btn btn-secondary" id="btn-menu-back">タイトルにもどる</button>
+        </div>
+    </div>
+
+    <!-- ============================
+         5. 試合設定オーバーレイ（メニュー上に重ねて表示）
+    ============================= -->
+    <div id="match-setup-overlay">
+        <div class="panel" style="max-height:90vh;overflow-y:auto">
+            <h2 class="screen-title">今回の鬼ごっこのルールを決めてください</h2>
+
+            <div class="form-group">
+                <label class="form-label">鬼ごっこの種類</label>
+                <div class="toggle-group" id="setup-mode">
+                    <button class="tgl active" data-val="normal">ふつうの鬼ごっこ</button>
+                    <button class="tgl" data-val="ice">氷鬼</button>
+                    <button class="tgl" data-val="zombie">増え鬼</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">人数（全員）</label>
+                <select id="setup-players" class="form-input">
+                    <option value="2">2人</option>
+                    <option value="3">3人</option>
+                    <option value="4">4人</option>
+                    <option value="5">5人</option>
+                    <option value="6">6人</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">鬼の人数</label>
+                <select id="setup-oni" class="form-input">
+                    <option value="1">1人</option>
+                    <option value="2">2人</option>
+                    <option value="3">3人</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">鬼のAI難易度</label>
+                <select id="setup-diff" class="form-input">
+                    <option value="easy">やさしい</option>
+                    <option value="normal" selected>ふつう</option>
+                    <option value="hard">むずかしい</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">試合時間</label>
+                <select id="setup-time" class="form-input">
+                    <option value="3" selected>3分</option>
+                    <option value="5">5分</option>
+                    <option value="10">10分</option>
+                    <option value="15">15分</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">ステージの広さ</label>
+                <select id="setup-size" class="form-input">
+                    <option value="small" selected>せまい（1画面）</option>
+                    <option value="normal">ふつう（4画面）</option>
+                    <option value="large">広い（9画面）</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">使用するアイテム</label>
+                <select id="setup-item" class="form-input">
+                    <option value="">なし</option>
+                </select>
+            </div>
+
+            <div class="flex-row mt-4">
+                <button class="btn btn-secondary" id="btn-setup-cancel">キャンセル</button>
+                <button class="btn btn-primary"   id="btn-start-match">スタート！</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================
+         HUD（試合中）
+    ============================= -->
+    <div id="hud">
+        <div id="hud-top">
+            <div class="hud-timer" id="hud-timer">03:00</div>
+            <div class="hud-stat">
+                <span class="hud-stat-label">逃げ側</span>
+                <span class="hud-stat-value" id="hud-survivors">−</span>
+            </div>
+            <div class="hud-stat">
+                <span class="hud-stat-label">鬼</span>
+                <span class="hud-stat-value" id="hud-oni-count">−</span>
+            </div>
+            <div class="hud-item-box hidden" id="hud-item-box">
+                <span class="hud-item-icon" id="hud-item-icon">🏃</span>
+                <span id="hud-item-name">アイテム</span>
+            </div>
+        </div>
+
+        <div id="hud-bottom">
+            <div class="hud-key"><span class="key-badge">↑↓←→</span>移動</div>
+            <div class="hud-key"><span class="key-badge">Q</span>アイテム使用</div>
+            <div class="hud-key"><span class="key-badge">Space</span>隠れる／出る</div>
+            <div class="hud-key"><span class="key-badge">Esc</span>試合終了</div>
+            <span class="hud-hide-prompt hidden" id="hud-hide-hint">★ 隠れられます！</span>
+        </div>
+    </div>
+
+    <!-- Overlay game message (試合開始・終了アナウンス) -->
+    <div id="overlay-msg">
+        <div id="overlay-msg-text"></div>
+    </div>
+
+    <!-- End match confirmation dialog -->
+    <div class="dialog-overlay" id="end-match-dialog">
+        <div class="dialog-box">
+            <div class="dialog-title">試合を終了しますか？</div>
+            <div class="dialog-btns">
+                <button class="btn btn-danger"    id="btn-end-yes">はい</button>
+                <button class="btn btn-secondary" id="btn-end-no">いいえ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================
+         6. 売店画面
+    ============================= -->
+    <div id="screen-shop" class="screen">
+        <div class="panel wide">
+            <h2 class="screen-title">売店
+                <small>鬼ごっこに使えるアイテムが買えます。1試合に1つだけ持ち込めます。</small>
+            </h2>
+            <div id="shop-notice" class="notice"></div>
+            <div class="shop-pts-row">
+                所持ポイント: <strong id="shop-pts-val">0</strong> pt
+            </div>
+            <div class="shop-grid scroll-area" id="shop-items-grid"></div>
+            <button class="btn btn-secondary mt-4" id="btn-shop-back">メニューにもどる</button>
+        </div>
+    </div>
+
+    <!-- ============================
+         7. 試合終了画面
+    ============================= -->
+    <div id="screen-result" class="screen">
+        <div class="panel narrow">
+            <div class="result-title result-win" id="result-title">逃げが勝ち！</div>
+            <div class="result-pts" id="result-pts">獲得ポイント: <span>0 pt</span></div>
+            <div class="text-muted text-center mb-2" id="result-total-pts"></div>
+            <div class="result-actions">
+                <button class="btn btn-primary"   id="btn-result-menu">メニューにもどる</button>
+                <button class="btn btn-secondary" id="btn-result-save">このステージを保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save stage dialog -->
+    <div class="dialog-overlay" id="save-stage-dialog">
+        <div class="dialog-box">
+            <div class="dialog-title">ステージに名前をつけてください（10文字以下）</div>
+            <input type="text" id="save-stage-name" class="dialog-input" maxlength="10" placeholder="ステージ名">
+            <div class="dialog-btns">
+                <button class="btn btn-secondary" id="btn-save-cancel">キャンセル</button>
+                <button class="btn btn-primary"   id="btn-save-confirm">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================
+         8. ステージ管理画面
+    ============================= -->
+    <div id="screen-stages" class="screen">
+        <div class="panel wide">
+            <h2 class="screen-title" id="stages-heading">ステージ管理
+                <small>保存されているステージを確認・選択できます（最大10個）</small>
+            </h2>
+            <div class="stage-grid" id="stages-grid"></div>
+            <button class="btn btn-secondary mt-4" id="btn-stages-back">メニューにもどる</button>
+        </div>
+    </div>
+
+    <!-- ============================
+         9. かんり画面
+    ============================= -->
+    <div id="screen-admin" class="screen">
+        <div class="panel">
+            <h2 class="screen-title">かんり画面
+                <small>プレイヤーのデータを確認・削除できます</small>
+            </h2>
+            <ul class="player-list scroll-area" id="admin-list"></ul>
+            <div class="divider"></div>
+            <button class="btn btn-secondary mb-2" id="btn-admin-stages">ステージ管理画面へ</button>
+            <button class="btn btn-secondary"      id="btn-admin-back">タイトルにもどる</button>
+        </div>
+    </div>
+
+</div><!-- #game-container -->
+
+<!-- Scripts (load order matters) -->
+<script src="js/storage.js?v=3"></script>
+<script src="js/map.js?v=3"></script>
+<script src="js/input.js?v=3"></script>
+<script src="js/renderer.js?v=3"></script>
+<script src="js/entities/item.js?v=3"></script>
+<script src="js/entities/player.js?v=3"></script>
+<script src="js/entities/ai.js?v=3"></script>
+<script src="js/shop.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
+</body>
+</html>
